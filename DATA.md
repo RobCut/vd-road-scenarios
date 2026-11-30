@@ -15,3 +15,5 @@ generated synthetically from published formulas:
 
 No proprietary data, no test-track measurements, no FSAE team material
 are used.
+
+tests/reference/: dati sintetici generati da roadprofile MATLAB v0.1.0 (R2026b) con tools/export_reference.m, usati come riferimento per il porting.
