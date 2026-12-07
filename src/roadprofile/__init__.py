@@ -1,5 +1,6 @@
 """roadprofile: synthetic road profiles."""
 
+from roadprofile.features import bump, crest, edge, flat, kink, pothole, step, valley
 from roadprofile.iso8608 import iso8608_profile
 from roadprofile.periodic import chirp, multi_sine, sine, washboard
 from roadprofile.profile import Profile
@@ -9,10 +10,18 @@ __version__ = "0.2.0.dev0"
 
 __all__ = [
     "Profile",
+    "bump",
     "chirp",
+    "crest",
+    "edge",
+    "flat",
     "iso8608_profile",
     "iso8608_psd",
+    "kink",
     "multi_sine",
+    "pothole",
     "sine",
+    "step",
+    "valley",
     "washboard",
 ]
