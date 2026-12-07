@@ -89,3 +89,14 @@ def test_class_ratio():
         current = iso8608_profile(100, 0.05, road_class, seed=1).z
         np.testing.assert_allclose(current, 2 * previous, rtol=1e-10)
         previous = current
+
+
+@pytest.mark.parametrize("length", [50, 50.05])  # even and odd number of samples
+def test_no_dc_and_no_nyquist_line(length):
+    p = iso8608_profile(length, 0.05, "E", seed=42, n_max=np.inf)
+    n_samples = p.z.size
+    spectrum = np.fft.rfft(p.z)
+    assert abs(spectrum[0]) < 1e-9  # DC: zero mean
+    if n_samples % 2 == 0:
+        assert abs(spectrum[n_samples // 2]) < 1e-9  # Nyquist: empty
+    assert abs(spectrum[1: (n_samples + 1) // 2]).min() > 0  # every other line is filled
