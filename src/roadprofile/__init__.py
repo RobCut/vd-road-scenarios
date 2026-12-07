@@ -8,7 +8,7 @@ from roadprofile.periodic import chirp, multi_sine, sine, washboard
 from roadprofile.profile import Profile
 from roadprofile.psd import iso8608_psd
 
-__version__ = "0.2.0.dev0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Composition",

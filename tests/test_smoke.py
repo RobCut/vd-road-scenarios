@@ -3,7 +3,7 @@ from roadprofile.errors import RoadProfileError
 
 
 def test_version():
-    assert roadprofile.__version__ == "0.2.0.dev0"
+    assert roadprofile.__version__ == "0.2.0"
 
 
 def test_error_codes_are_unique():
