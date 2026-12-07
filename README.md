@@ -1,30 +1,56 @@
 ﻿# vd-road-scenarios
 
-[![MATLAB Tests](https://github.com/RobCut/vd-road-scenarios/actions/workflows/test.yml/badge.svg)](https://github.com/RobCut/vd-road-scenarios/actions/workflows/test.yml)
+[![CI](https://github.com/RobCut/vd-road-scenarios/actions/workflows/ci.yml/badge.svg)](https://github.com/RobCut/vd-road-scenarios/actions/workflows/ci.yml)
 
-A MATLAB toolbox for generating synthetic road profiles: ISO 8608 roughness, proving-ground surfaces, deterministic events, and a composer for multi-zone scenarios.
+`roadprofile`: a Python package for generating synthetic road profiles: ISO 8608 roughness, proving-ground surfaces, deterministic events, and a composer for multi-zone scenarios.
 
 ## Problem
 
 Vehicle dynamics and durability simulations need road inputs. ISO 8608 defines a spectral model for stochastic roughness, but real proving grounds also contain deterministic events (bumps, potholes, steps) and narrow-band surfaces (Belgian block, cobblestone, washboard). Re-implementing each of these patterns from scratch, in a consistent way, is time-consuming and error-prone.
 
-`vd-road-scenarios` provides a unified catalog and a composer that assembles them into a single spatial profile.
+`roadprofile` provides a unified catalog and a composer that assembles them into a single spatial profile.
 
 ## What it does
 
-- `roadprofile.iso8608PSD`, `roadprofile.iso8608Profile`: ISO 8608 classes A–H, mean-zero stochastic roughness.
-- `roadprofile.sine`, `roadprofile.washboard`, `roadprofile.chirp`, `roadprofile.multiSine`: deterministic periodic and sweep patterns.
-- `roadprofile.belgianBlock`, `roadprofile.cobblestone`: narrow-band stochastic proving-ground surfaces.
-- `roadprofile.bump`, `roadprofile.pothole`, `roadprofile.crest`, `roadprofile.valley`, `roadprofile.edge`, `roadprofile.step`, `roadprofile.kink`, `roadprofile.flat`: events, discontinuities, and constant surfaces.
-- `roadprofile.compose`: assemble segments into a multi-zone scenario, with deterministic seed derivation for the stochastic patterns.
+- `iso8608_psd`, `iso8608_profile`: ISO 8608 classes A–H, mean-zero stochastic roughness.
+- `sine`, `washboard`, `chirp`, `multi_sine`: deterministic periodic and sweep patterns.
+- `belgian_block`, `cobblestone`: narrow-band stochastic proving-ground surfaces.
+- `bump`, `pothole`, `crest`, `valley`, `edge`, `step`, `kink`, `flat`: events, discontinuities, and constant surfaces.
+- `compose`: assemble segments into a multi-zone scenario, with deterministic seed derivation for the stochastic patterns.
+
+## Installation
+
+```bash
+conda env create -f environment.yml
+conda activate roadprofile
+```
+
+or, in any Python >= 3.13 environment, `pip install -e ".[plot,dev]"`. The package itself needs only NumPy; Matplotlib and SciPy are used by the examples.
 
 ## Quick start
 
-```matlab
-segs = [struct('Start', 0,   'Stop', 100,   'Type', "iso8608", 'Params', {{'B'}})
-        struct('Start', 100, 'Stop', 100.6, 'Type', "bump",    'Params', {{0.05, 0.6, 0}})];
-p = roadprofile.compose(120, 0.01, segs, Seed=42);
-plot(p.x, p.z)
+```python
+import matplotlib.pyplot as plt
+from roadprofile import Segment, compose
+
+segments = [
+    Segment(0, 100, "iso8608", ("B",)),
+    Segment(100, 100.6, "bump", (0.05, 0.6, 0)),
+]
+p = compose(120, 0.01, segments, seed=42)
+plt.plot(p.x, p.z)
+plt.show()
+```
+
+`p.segments[0].seed_used` holds the seed of the ISO segment: passing `p.segments` back to `compose` replays the same profile.
+
+Patterns can also be used on their own:
+
+```python
+import roadprofile as rp
+
+p = rp.iso8608_profile(100, 0.05, "C", seed=1)   # length [m], dx [m], class
+p = rp.sine(20, 0.01, 2.0, 0.02, phase=0.3)      # frequency [cycles/m], amplitude [m]
 ```
 
 ## Results
@@ -43,7 +69,7 @@ plot(p.x, p.z)
 
 ![PSD validation](results/psd_comparison.png)
 
-*Welch estimate (99 segments, class B) against ISO 8608: mean ratio 1.00, range 0.91–1.09 between 0.03 and 2.5 cycles/m.*
+*Welch estimate (class B, 10 km profile, 200 m segments) against ISO 8608: mean ratio 1.00, range 0.89–1.10 between 0.03 and 2.5 cycles/m.*
 
 ![ISO 8608 classes](results/iso8608_classes.png)
 
@@ -51,36 +77,37 @@ plot(p.x, p.z)
 
 ## Method
 
-Each pattern returns a struct with fields `x`, `z`, `dx` (column vectors, `x` starting at 0). Patterns accept `(L, dx, ...)` as the first two positional arguments and follow common conventions (spatial frequency in cycles/m for sinusoidal patterns, wavelength in m for paving patterns, Nyquist checks, a Seed name-value for stochastic patterns).
+Each pattern returns a `Profile` with NumPy arrays `x` and `z` and the spacing `dx` (`x` starts at 0). Patterns take `(length, dx, ...)` as first two arguments and follow common conventions: spatial frequency in cycles/m for sinusoidal patterns, wavelength in m for paving patterns, Nyquist checks, and a keyword-only `seed` for stochastic patterns. Errors derive from `RoadProfileError` and carry a `code` such as `roadprofile:invalidFrequency`.
 
-`compose` snaps segment boundaries to the nearest sample, sums overlapping contributions, fills gaps with zero, and derives a unique seed for every stochastic segment (recorded in `p.segments(k).SeedUsed`). The design decisions are documented in `docs/DESIGN.md`.
+`compose` snaps segment boundaries to the nearest sample, sums overlapping contributions, fills gaps with zero, and derives a distinct seed for every stochastic segment. The design decisions are documented in `docs/DESIGN.md`.
 
 ## Limitations
 
 - 1D only: `z(x)`, no 3D surfaces or lateral variation (2D road patches are deferred).
-- No vehicle model: this toolbox produces road profiles, not vehicle responses. Simulation is out of scope.
+- No vehicle model: this package produces road profiles, not vehicle responses. Simulation is out of scope.
 - `compose` does not smooth transitions: if a stochastic segment ends at a non-zero elevation and the next starts at zero, the profile has a step. This is a deliberate choice, documented in DESIGN §13.
 - No import from CRG/CSV yet (planned).
-- ISO 8608 synthesis is limited to 0.011–2.83 cycles/m by default.
+- ISO 8608 synthesis is limited to 0.011–2.83 cycles/m by default (configurable with `n_min`, `n_max`).
 - Paving surfaces are illustrative models, not validated against measurements.
+- Seeds are not portable between versions or languages: NumPy and MATLAB generators differ, so the same seed gives a different realization than the MATLAB version.
 
 ## Reproducibility
 
-Requirements:
+```bash
+conda env create -f environment.yml
+conda activate roadprofile
+pytest
+python examples/catalog_overview.py        # also: iso8608_classes, psd_comparison, scenario_showcase
+```
 
-- MATLAB R2026b Update 1 (verified). Newer versions should work.
-- No additional toolboxes.
+Each script writes its figures to `results/`.
 
-To reproduce:
-
-1. Open `vd-road-scenarios.prj` in MATLAB. The project adds `src/` and `tests/` to the path.
-2. Run the test suite: `buildtool test`
-3. Regenerate the figures by running the four scripts in `examples/`.
-
+The tests compare the Python code with a reference produced by the original MATLAB implementation (MATLAB R2026b, v0.1.0): `tests/reference/matlab_reference.json`. MATLAB is not needed to run them. The reference stores the uniform random numbers used by the stochastic patterns, so the same spectra are reproduced exactly even though the generators differ. The original MATLAB code is kept in the `matlab-legacy` branch and in the tag `v0.1.0`.
 
 ## Documentation
 
-- `docs/DESIGN.md` — design decisions, pattern conventions, seed handling.
+- `docs/DESIGN.md`: design decisions, pattern conventions, seed handling.
+- `DATA.md`: sources and notes on the formulas.
 
 ## License
 

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadprofile"
+dynamic = ["version"]
+description = "Synthetic road profiles: ISO 8608 roughness, events and scenarios"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+plot = ["matplotlib", "scipy"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "roadprofile.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
