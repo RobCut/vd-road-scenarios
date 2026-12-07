@@ -1,7 +1,7 @@
 """Argument checks shared by all patterns"""
 
 import math
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 
@@ -41,3 +41,12 @@ def below_nyquist(name: str, freq: float | np.ndarray, dx: float) -> None:
         raise InvalidFrequencyError(
             f"{name} {np.max(freq):g} cycles/m reaches Nyquist {nyquist:g} (dx = {dx:g} m)."
         )
+
+
+def seed(value: object) -> int | None:
+    """Return value as a non-negative int, or None (fresh entropy)."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+        raise InvalidParameterError(f"seed must be a non-negative integer, got {value!r}.")
+    return int(value)
